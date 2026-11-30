@@ -78,7 +78,7 @@ public class NoteController {
     public ResponseEntity<ApiResponse<Void>> toggleTrash(
             @AuthenticationPrincipal NotesPrincipal principal,
             @PathVariable Long noteId) {
-        boolean trashed = noteService.toggleTrash(noteId, principal.userId());
+        boolean trashed = noteService.toggleTrash(noteId, principal.userId(), principal.email());
         String message = trashed ? "Note trashed successfully" : "Note restored successfully";
         return ResponseEntity.ok(ApiResponse.success(message, null));
     }

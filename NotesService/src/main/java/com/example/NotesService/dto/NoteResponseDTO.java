@@ -12,13 +12,13 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 public class NoteResponseDTO implements Serializable {
-    private static final long serialVersionUID = 1L;
     private Long noteId;
     private String title;
     private String content;
     private String color;
     private boolean archived;
     private boolean trashed;
+    private LocalDateTime trashDate;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

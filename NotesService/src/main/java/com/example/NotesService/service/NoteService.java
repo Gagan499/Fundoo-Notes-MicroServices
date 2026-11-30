@@ -15,7 +15,7 @@ public interface NoteService {
 
     NoteResponseDTO editNote(NoteRequestDTO request, Long noteId, Long userId);
 
-    boolean toggleTrash(Long noteId, Long userId);
+    boolean toggleTrash(Long noteId, Long userId, String userEmail);
 
     boolean toggleArchive(Long noteId, Long userId);
 

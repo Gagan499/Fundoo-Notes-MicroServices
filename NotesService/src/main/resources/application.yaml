@@ -4,32 +4,30 @@ spring:
   application:
     name: NotesService
   datasource:
-    url: ${NOTES_DB_URL:jdbc:mysql://localhost:3306/fundoo_notes_db}
-    username: ${NOTES_DB_USERNAME:root}
+    url: ${NOTES_DB_URL}
+    username: ${NOTES_DB_USERNAME}
     password: ${NOTES_DB_PASSWORD}
   jpa:
     hibernate:
-      ddl-auto: ${NOTES_JPA_DDL_AUTO:update}
-    show-sql: ${NOTES_JPA_SHOW_SQL:false}
+      ddl-auto: ${NOTES_JPA_DDL_AUTO}
+    show-sql: ${NOTES_JPA_SHOW_SQL}
     open-in-view: false
     properties:
       hibernate:
         format_sql: true
-  cache:
-    type: redis
-  data:
-    redis:
-      host: ${NOTES_REDIS_HOST:localhost}
-      port: ${NOTES_REDIS_PORT:6379}
-      password: ${NOTES_REDIS_PASSWORD:}
   kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
 server:
-  port: ${NOTES_SERVER_PORT:8083}
+  port: ${NOTES_SERVER_PORT}
 jwt:
   secret: ${JWT_SECRET}
-  expiration: ${JWT_EXPIRATION:86400000}
+  expiration: ${JWT_EXPIRATION}
 notes:
   reminders:
-    topic: ${NOTES_REMINDER_TOPIC:note-reminder}
-    scheduler-interval-ms: ${NOTES_REMINDER_SCHEDULER_INTERVAL_MS:30000}
+    topic: ${NOTES_REMINDER_TOPIC}
+    scheduler-interval-ms: ${NOTES_REMINDER_SCHEDULER_INTERVAL_MS}
+  trash:
+    topic: ${NOTES_TRASH_DELETE_TOPIC}
+    notification-topic: ${NOTES_TRASH_NOTIFICATION_TOPIC}
+    retention-days: ${NOTES_TRASH_DELETE_RETENTION_DAYS:14}
+    scheduler-interval-ms: ${NOTES_TRASH_DELETE_SCHEDULER_INTERVAL_MS}

@@ -3,6 +3,7 @@ package com.example.NotesService.service.impl;
 import com.example.NotesService.dto.NoteRequestDTO;
 import com.example.NotesService.dto.NoteResponseDTO;
 import com.example.NotesService.entity.Note;
+import com.example.NotesService.event.NoteTrashedEvent;
 import com.example.NotesService.exception.AlreadyNoteIsTrashed;
 import com.example.NotesService.exception.EmptyNoteException;
 import com.example.NotesService.exception.NoteNotFoundByIdException;
@@ -11,9 +12,9 @@ import com.example.NotesService.repository.NoteRepository;
 import com.example.NotesService.service.NoteService;
 import java.util.Arrays;
 import java.util.List;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
-import org.springframework.cache.annotation.Caching;
+import java.util.concurrent.ExecutionException;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -22,16 +23,19 @@ import org.springframework.util.StringUtils;
 public class NoteServiceImpl implements NoteService {
 
     private final NoteRepository noteRepository;
+    private final KafkaTemplate<String, NoteTrashedEvent> trashNotificationKafkaTemplate;
+    private final String trashNotificationTopic;
 
-    public NoteServiceImpl(NoteRepository noteRepository) {
+    public NoteServiceImpl(
+            NoteRepository noteRepository,
+            KafkaTemplate<String, NoteTrashedEvent> trashNotificationKafkaTemplate,
+            @Value("${notes.trash.notification-topic}") String trashNotificationTopic) {
         this.noteRepository = noteRepository;
+        this.trashNotificationKafkaTemplate = trashNotificationKafkaTemplate;
+        this.trashNotificationTopic = trashNotificationTopic;
     }
 
     @Override
-    @Caching(evict = {
-        @CacheEvict(cacheNames = "notesByUser", key = "#p1"),
-        @CacheEvict(cacheNames = "archivedNotesByUser", key = "#p1")
-    })
     public NoteResponseDTO createNote(NoteRequestDTO request, Long userId) {
         if (!StringUtils.hasText(request.getTitle()) && !StringUtils.hasText(request.getContent())) {
             throw new EmptyNoteException("Title and content cannot both be blank");
@@ -53,13 +57,11 @@ public class NoteServiceImpl implements NoteService {
     }
 
     @Override
-    @Cacheable(cacheNames = "notesByUser", key = "#p0")
     public List<NoteResponseDTO> getAllNotesByUserId(Long userId) {
         return noteRepository.findByUserId(userId).stream().map(this::toResponse).toList();
     }
 
     @Override
-    @Cacheable(cacheNames = "archivedNotesByUser", key = "#p0")
     public List<NoteResponseDTO> getArchivedNotesByUserId(Long userId) {
         return noteRepository.findByUserIdAndArchivedTrueAndTrashedFalse(userId).stream()
                 .map(this::toResponse)
@@ -77,10 +79,6 @@ public class NoteServiceImpl implements NoteService {
 
     @Override
     @Transactional
-    @Caching(evict = {
-        @CacheEvict(cacheNames = "notesByUser", key = "#p2"),
-        @CacheEvict(cacheNames = "archivedNotesByUser", key = "#p2")
-    })
     public NoteResponseDTO editNote(NoteRequestDTO request, Long noteId, Long userId) {
         Note note = findOwnedNote(noteId, userId);
         if (request.getTitle() != null) {
@@ -100,23 +98,26 @@ public class NoteServiceImpl implements NoteService {
 
     @Override
     @Transactional
-    @Caching(evict = {
-        @CacheEvict(cacheNames = "notesByUser", key = "#p1"),
-        @CacheEvict(cacheNames = "archivedNotesByUser", key = "#p1")
-    })
-    public boolean toggleTrash(Long noteId, Long userId) {
+    public boolean toggleTrash(Long noteId, Long userId, String userEmail) {
         Note note = findOwnedNote(noteId, userId);
-        note.setTrashed(!note.isTrashed());
-        noteRepository.save(note);
-        return note.isTrashed();
+        boolean wasTrashed = note.isTrashed();
+        if (wasTrashed) {
+            note.setTrashDate(null);
+            note.setUserEmail(null);
+        } else {
+            note.setTrashDate(java.time.LocalDateTime.now());
+            note.setUserEmail(userEmail);
+        }
+        note.setTrashed(!wasTrashed);
+        Note savedNote = noteRepository.save(note);
+        if (!wasTrashed) {
+            publishTrashNotification(savedNote);
+        }
+        return savedNote.isTrashed();
     }
 
     @Override
     @Transactional
-    @Caching(evict = {
-        @CacheEvict(cacheNames = "notesByUser", key = "#p1"),
-        @CacheEvict(cacheNames = "archivedNotesByUser", key = "#p1")
-    })
     public boolean toggleArchive(Long noteId, Long userId) {
         Note note = findOwnedNote(noteId, userId);
         note.setArchived(!note.isArchived());
@@ -125,10 +126,6 @@ public class NoteServiceImpl implements NoteService {
     }
 
     @Override
-    @Caching(evict = {
-        @CacheEvict(cacheNames = "notesByUser", key = "#p1"),
-        @CacheEvict(cacheNames = "archivedNotesByUser", key = "#p1")
-    })
     public void deleteNoteById(Long noteId, Long userId) {
         noteRepository.delete(findOwnedNote(noteId, userId));
     }
@@ -136,6 +133,26 @@ public class NoteServiceImpl implements NoteService {
     private Note findOwnedNote(Long noteId, Long userId) {
         return noteRepository.findByNoteIdAndUserId(noteId, userId)
                 .orElseThrow(() -> new NoteNotFoundByIdException("Note not found"));
+    }
+
+    private void publishTrashNotification(Note note) {
+        NoteTrashedEvent event = new NoteTrashedEvent(
+                note.getNoteId(),
+                note.getUserId(),
+                note.getTitle(),
+                note.getUserEmail(),
+                note.getTrashDate());
+        try {
+            trashNotificationKafkaTemplate
+                    .send(trashNotificationTopic, note.getNoteId().toString(), event)
+                    .get();
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while publishing note-trashed notification", exception);
+        } catch (ExecutionException exception) {
+            throw new IllegalStateException(
+                    "Could not publish note-trashed notification", exception.getCause());
+        }
     }
 
     private NoteResponseDTO toResponse(Note note) {
@@ -146,6 +163,7 @@ public class NoteServiceImpl implements NoteService {
                 note.getColor(),
                 note.isArchived(),
                 note.isTrashed(),
+                note.getTrashDate(),
                 note.getCreatedAt(),
                 note.getUpdatedAt());
     }

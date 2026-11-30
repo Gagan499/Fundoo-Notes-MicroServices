@@ -51,6 +51,12 @@ public class Note {
     @Column(name = "is_trashed", nullable = false)
     private boolean trashed = false;
 
+    @Column (name= "trash_date")
+    private LocalDateTime trashDate;
+
+    @Column(name = "user_email")
+    private String userEmail;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

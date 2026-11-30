@@ -94,5 +94,6 @@ class ReminderServiceImplTest {
         JacksonJsonSerializer<NoteReminderEvent> serializer = new JacksonJsonSerializer<>();
 
         assertTrue(serializer.serialize("note-reminder", event).length > 0);
+        serializer.close();
     }
 }
