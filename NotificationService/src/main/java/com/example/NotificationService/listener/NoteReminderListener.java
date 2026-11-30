@@ -18,7 +18,7 @@ public class NoteReminderListener {
     }
 
     @KafkaListener(
-            topics = "${notification.kafka.topic}",
+            topics = "${notification.kafka.reminder-topic}",
             groupId = "${spring.kafka.consumer.group-id}",
             containerFactory = "reminderKafkaListenerContainerFactory"
     )
