@@ -1,3 +1,10 @@
 spring:
+  config:
+    import: optional:file:./.env[.properties]
   application:
     name: ApiGateway
+jwt:
+  secret: ${JWT_SECRET}
+  expiration: ${JWT_EXPIRATION}
+server:
+  port: ${API_GATEWAY_PORT}
