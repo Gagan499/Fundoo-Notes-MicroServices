@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping({"/api/reset-password", "/api/users/reset-password"})
+@RequestMapping({"/api/reset-password"})
 @RequiredArgsConstructor
 @Slf4j
 public class ResetPasswordApiController {

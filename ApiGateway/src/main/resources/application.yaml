@@ -1,0 +1,51 @@
+
+spring:
+  application:
+    name: ApiGateway
+
+  config:
+    import: optional:file:./.env[.properties]
+
+  # cloud:
+  #   gateway:
+  #     server:
+  #       webflux:
+  #         routes:
+  #          - id: auth-service
+  #             uri: ${AUTH_SERVICE_URL:http://localhost:8080}
+  #             predicates:
+  #               - Path=/api/auth/**
+
+  #           # User Service
+  #          - id: user-service
+  #             uri: ${USER_SERVICE_URL:http://localhost:8081}
+  #             predicates:
+  #               - Path=/api/users/**
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+
+            # Auth Service
+            - id: auth-service
+              uri: ${AUTH_SERVICE_URL:http://localhost:8080}
+              predicates:
+                - Path=/api/auth/**
+
+            # User Service
+            - id: user-service
+              uri: ${USER_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/users/**
+
+jwt:
+  secret: ${JWT_SECRET}
+
+server:
+  port: ${SERVER_PORT:8085}
+
+logging:
+  level:
+    com.example.ApiGateway: DEBUG
+    org.springframework.security: INFO

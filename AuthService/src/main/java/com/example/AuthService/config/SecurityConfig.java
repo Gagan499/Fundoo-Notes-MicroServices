@@ -25,11 +25,10 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
-                                "/api/users",
-                                "/api/users/login",
-                                "/api/users/register",
-                                "/api/users/forgot-password",
-                                "/api/users/reset-password",
+                                "/api/auth/login",
+                                "/api/auth/register",
+                                "/api/auth/forgot-password",
+                                "/api/auth/reset-password",
                                 "/api/reset-password",
                                 "/forgot-password",
                                 "/reset-password")

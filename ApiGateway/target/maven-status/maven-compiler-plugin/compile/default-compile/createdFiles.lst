@@ -1,4 +1,0 @@
-com\example\ApiGateway\config\JwtAuthFilter.class
-com\example\ApiGateway\config\SecurityConfig.class
-com\example\ApiGateway\utils\Jwtutils.class
-com\example\ApiGateway\ApiGatewayApplication.class
