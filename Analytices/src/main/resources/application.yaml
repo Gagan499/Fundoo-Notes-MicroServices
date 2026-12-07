@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: Analytices
+  datasource:
+    url: jdbc:mysql://fundo-db.cs1404isqts6.us-east-1.rds.amazonaws.com/Analytices_Users
+    username: admin
+    password: gagansyan
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+jwt:
+  secret: this-is-a-temporary-dev-only-secret-change-it
+  expiration: 360000
+server:
+  port: 8085
